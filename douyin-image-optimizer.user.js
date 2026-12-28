@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         抖音创作者中心 · 多图发布流畅优化与数量解除
+// @name         抖音创作者中心 · 多图发布流畅优化
 // @namespace    local.douyin.image-optimizer
-// @version      0.0.1
-// @description  解除 PC 图文发布页前端 35 张图片上限，并优化多图预览：本地选图不再生成整图 base64，远程预览按需加载并复用小型缩略图，不改变上传、排序、裁剪与发布逻辑。
+// @version      0.0.2
+// @description  解决图文发布页选择图片过多导致页面卡死、卡顿的问题，优化多图预览流畅度；不改变上传数量限制、上传、排序、裁剪与发布逻辑。
 // @author       N0ts <1656071287@qq.com>
 // @match        https://creator.douyin.com/creator-micro/content/post/image*
 // @run-at       document-start
@@ -14,8 +14,8 @@
  * 免责声明
  * 本脚本仅供交流学习使用，请勿用于商业用途或任何违法违规用途。
  * 本脚本是非官方工具，与抖音 / 字节跳动没有任何关联。
- * 主要用途：缓解图文发布页多图卡顿；解除 PC 前端 35 张上传限制，让 PC 端数量体验与手机端对齐。
- * 解除的是网页前端限制，不代表服务端没有上限，也不保证一定可以成功发布。
+ * 主要用途：解决图文发布页选择图片过多导致页面卡死、卡顿的问题，优化多图预览流畅度。
+ * 本脚本不改变平台的上传数量限制，也不修改上传、排序、裁剪与发布逻辑。
  * 使用本脚本产生的一切后果由使用者自行承担；请遵守平台规则，建议先使用测试账号验证。
  */
 
@@ -23,7 +23,7 @@
   'use strict';
 
   const W = window;
-  const CURRENT_VERSION = '0.0.1';
+  const CURRENT_VERSION = '0.0.2';
   const EXISTING_FLAG = W.__DY_IMG_OPT__;
   if (EXISTING_FLAG && EXISTING_FLAG.version === CURRENT_VERSION) return;
 
@@ -48,9 +48,6 @@
   });
   FLAG.version = CURRENT_VERSION;
   const DEFAULT_STATS = {
-    imageLimitHooked: false,
-    imageLimitOriginal: 35,
-    imageLimitLiftedTo: 1000000,
     localPreviewReplaced: 0,
     localPreviewFallback: 0,
     remoteSeen: 0,
@@ -66,35 +63,6 @@
   Object.keys(DEFAULT_STATS).forEach(function (key) {
     if (typeof FLAG.stats[key] === 'undefined') FLAG.stats[key] = DEFAULT_STATS[key];
   });
-
-  // ---------------------------------------------------------------------------
-  // 解除前端 35 张上限
-  //
-  // 页面常量模块 523934 用 webpack getter 导出 wH（图片数量上限，原值为 35），
-  // 选图校验器、继续添加按钮、重新上传、编辑图片页都读取这个导出值。
-  // 这里在页面模块定义导出属性时包一层 getter：当某个 wH getter 返回 35 时，
-  // 改为返回 1,000,000。只影响这一个数值，不改动标题 20 字、描述 1000 字等其他常量。
-  // ---------------------------------------------------------------------------
-  (function liftImageCountLimit() {
-    const NATIVE_DEFINE_PROPERTY = Object.defineProperty;
-    const LIFTED_LIMIT = FLAG.stats.imageLimitLiftedTo;
-    Object.defineProperty = function (target, prop, descriptor) {
-      try {
-        if (prop === 'wH' && descriptor && typeof descriptor === 'object' && typeof descriptor.get === 'function') {
-          const originalGet = descriptor.get;
-          descriptor.get = function () {
-            const value = originalGet.apply(this, arguments);
-            if (value === 35) {
-              FLAG.stats.imageLimitHooked = true;
-              return LIFTED_LIMIT;
-            }
-            return value;
-          };
-        }
-      } catch (e) { /* 不能改写时保持原样，绝不影响页面模块加载 */ }
-      return NATIVE_DEFINE_PROPERTY(target, prop, descriptor);
-    };
-  })();
 
   const PLACEHOLDER =
     'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
