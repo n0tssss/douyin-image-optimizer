@@ -7,6 +7,7 @@
 // @match        https://creator.douyin.com/creator-micro/content/post/image*
 // @run-at       document-start
 // @grant        none
+// @license      MIT
 // ==/UserScript==
 
 /*
